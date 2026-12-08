@@ -5,7 +5,7 @@ from fastapi.responses import Response
 from app.services.document_service import generate_docx, generate_multiple_docx
 from app.utils.errors import AppError
 
-router = APIRouter(prefix="/api/documents", tags=["Documents"])
+router = APIRouter()
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
@@ -82,19 +82,3 @@ async def generate_documents(
         return _response(content, filename, "application/pdf", "attachment")
     content, filename = generate_multiple_docx(templates, form_names, values, convertToPdf)
     return _response(content, filename, "application/zip", "attachment")
-
-
-@router.post("/display")
-async def generate_and_display(
-    request: Request,
-    files: Annotated[list[UploadFile], File()],
-    data: Annotated[str | None, Form()] = None,
-):
-    templates, form_names, values = await _prepare(request, files, None, None, data)
-    # Always convert to PDF
-    convertToPdf = True
-    if len(form_names) == 1 and len(templates) == 1:
-        content, filename = generate_docx(templates[0], form_names, values, convertToPdf)
-        return _response(content, filename, "application/pdf", "inline")
-    content, filename = generate_multiple_docx(templates, form_names, values, convertToPdf)
-    return _response(content, filename, "application/zip", "inline")

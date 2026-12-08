@@ -6,12 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.api.document_routes import router as document_router
+from app.api.stamp_routes import router as stamp_router
 from app.utils.errors import AppError
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = BASE_DIR / "public"
-app = FastAPI(title="PSP Document Service", version="1.0.0")
+app = FastAPI(title="Document Services API", version="1.0.0", description="سرویس‌های مدیریت اسناد و مهر")
 
 raw_origins = os.getenv("CORS_ORIGIN", "*").strip()
 origins = ["*"] if raw_origins == "*" else [item.strip() for item in raw_origins.split(",") if item.strip()]
@@ -23,7 +24,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.state.max_upload_size_mb = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))
-app.include_router(document_router)
+
+# Include routers
+app.include_router(document_router, prefix="/api/document", tags=["Documents"])
+app.include_router(stamp_router, prefix="/api/stamp", tags=["Stamp"])
 
 
 @app.exception_handler(AppError)
@@ -46,7 +50,11 @@ async def handle_unexpected_error(request: Request, exc: Exception):
 
 @app.get("/health")
 async def health():
-    return {"success": True, "service": "psp-document-service"}
+    return {
+        "success": True, 
+        "service": "Document Services API",
+        "modules": ["document-generation", "stamp-service"]
+    }
 
 
 if PUBLIC_DIR.exists():
