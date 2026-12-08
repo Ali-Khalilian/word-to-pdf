@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSP Document Service</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:24px;font-family:Tahoma,Arial,sans-serif;background:#f4f6fb;color:#263247}
+    .container{max-width:900px;margin:auto}.panel{background:#fff;padding:28px;border-radius:14px;box-shadow:0 5px 24px #17255412}
+    h1{margin-top:0;text-align:center}.hint{color:#667085;line-height:1.8;text-align:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    label{display:block;font-weight:bold;margin:14px 0 7px}input,select,textarea{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:8px;font:inherit}
+    textarea{min-height:180px;direction:ltr;text-align:left;font-family:Consolas,monospace}.check{display:flex;align-items:center;gap:10px}.check input{width:auto}
+    button{margin-top:20px;padding:13px 22px;border:0;border-radius:8px;background:#5865d9;color:white;font:inherit;font-weight:bold;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:wait}
+    #message{margin-top:16px;padding:12px;border-radius:8px;display:none;white-space:pre-wrap}#message.error{display:block;background:#fff0f0;color:#a11}#message.success{display:block;background:#ecfdf3;color:#067647}
+    @media(max-width:650px){.grid{grid-template-columns:1fr}body{padding:12px}.panel{padding:18px}}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="panel">
+      <h1>📄 سرویس تولید اسناد PSP</h1>
+      <p class="hint">فایل Word قالب را انتخاب کنید، اطلاعات را به‌صورت JSON وارد کنید و خروجی Word، PDF یا ZIP دریافت کنید.</p>
+      <form id="generateForm">
+        <div class="grid">
+          <div>
+            <label for="psp">PSP</label>
+            <select id="psp" required>
+              <option value="saman">Saman</option><option value="parsian">Parsian</option>
+              <option value="sadad">Sadad</option><option value="pardakhtnovin">Pardakht Novin</option>
+            </select>
+          </div>
+          <div>
+            <label for="forms">نام فرم‌ها (با کاما جدا کنید)</label>
+            <input id="forms" value="contract" required placeholder="contract, customer-info">
+          </div>
+        </div>
+        <label for="files">قالب‌های Word (DOCX)</label>
+        <input id="files" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required>
+        <label for="data">اطلاعات JSON</label>
+        <textarea id="data" spellcheck="false">{
+  "customerName": "علی رضایی",
+  "nationalCode": "1234567890",
+  "phone": "09123456789",
+  "address": "اصفهان"
+}</textarea>
+        <label class="check"><input id="convertToPdf" type="checkbox"> تبدیل خروجی به PDF</label>
+        <button id="submitBtn" type="submit">تولید و دریافت فایل</button>
+      </form>
+      <div id="message"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('generateForm');
+    const button = document.getElementById('submitBtn');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.className = '';
+      message.style.display = 'none';
+      let data;
+      try { data = JSON.parse(document.getElementById('data').value || '{}'); }
+      catch { showMessage('ساختار JSON معتبر نیست.', true); return; }
+
+      const files = document.getElementById('files').files;
+      if (!files.length) { showMessage('حداقل یک فایل DOCX انتخاب کنید.', true); return; }
+      const payload = new FormData();
+      payload.append('psp', document.getElementById('psp').value);
+      payload.append('forms', document.getElementById('forms').value);
+      payload.append('data', JSON.stringify(data));
+      payload.append('convertToPdf', document.getElementById('convertToPdf').checked ? 'true' : 'false');
+      for (const file of files) payload.append('files', file);
+
+      button.disabled = true;
+      button.textContent = 'در حال تولید فایل...';
+      try {
+        const response = await fetch('/api/documents/generate', { method: 'POST', body: payload });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw new Error(error.message || 'خطا در تولید فایل');
+        }
+        const blob = await response.blob();
+        const disposition = response.headers.get('content-disposition') || '';
+        const match = disposition.match(/filename="?([^";]+)"?/i);
+        const filename = match ? match[1] : (files.length > 1 ? 'documents.zip' : (document.getElementById('convertToPdf').checked ? 'document.pdf' : 'document.docx'));
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
+        URL.revokeObjectURL(url);
+        showMessage('فایل با موفقیت تولید و دانلود شد.', false);
+      } catch (error) { showMessage(error.message, true); }
+      finally { button.disabled = false; button.textContent = 'تولید و دریافت فایل'; }
+    });
+
+    function showMessage(text, isError) {
+      message.textContent = text;
+      message.className = isError ? 'error' : 'success';
+      message.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
