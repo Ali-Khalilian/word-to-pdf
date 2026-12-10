@@ -5,14 +5,39 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from contextlib import asynccontextmanager
 from app.api.document_routes import router as document_router
 from app.api.stamp_routes import router as stamp_router
+from app.api.scheduler_routes import router as scheduler_router
+from app.services.scheduler import get_scheduler
 from app.utils.errors import AppError
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = BASE_DIR / "public"
-app = FastAPI(title="Document Services API", version="1.0.0", description="سرویس‌های مدیریت اسناد و مهر")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """مدیریت lifecycle اپلیکیشن"""
+    # Startup: راه‌اندازی scheduler
+    scheduler = get_scheduler()
+    scheduler.start()
+    print("✓ Application started with background scheduler")
+    
+    yield
+    
+    # Shutdown: توقف scheduler
+    scheduler.stop()
+    print("✓ Application shutdown complete")
+
+
+app = FastAPI(
+    title="Document Services API", 
+    version="2.0.0", 
+    description="سرویس‌های مدیریت اسناد، مهر و همگام‌سازی خودکار با CRM",
+    lifespan=lifespan
+)
 
 raw_origins = os.getenv("CORS_ORIGIN", "*").strip()
 origins = ["*"] if raw_origins == "*" else [item.strip() for item in raw_origins.split(",") if item.strip()]
@@ -28,6 +53,7 @@ app.state.max_upload_size_mb = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))
 # Include routers
 app.include_router(document_router, prefix="/api/document", tags=["Documents"])
 app.include_router(stamp_router, prefix="/api/stamp", tags=["Stamp"])
+app.include_router(scheduler_router, prefix="/api/scheduler", tags=["Scheduler"])
 
 
 @app.exception_handler(AppError)
@@ -50,10 +76,18 @@ async def handle_unexpected_error(request: Request, exc: Exception):
 
 @app.get("/health")
 async def health():
+    scheduler = get_scheduler()
+    scheduler_status = scheduler.get_status()
+    
     return {
         "success": True, 
         "service": "Document Services API",
-        "modules": ["document-generation", "stamp-service"]
+        "version": "2.0.0",
+        "modules": ["document-generation", "stamp-service", "crm-sync"],
+        "scheduler": {
+            "running": scheduler_status["scheduler"]["running"],
+            "next_run": scheduler_status["scheduler"]["next_run"]
+        }
     }
 
 

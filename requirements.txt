@@ -9,3 +9,4 @@ docxtpl==0.20.1
 PyMuPDF==1.24.14
 opencv-python==4.10.0.84
 numpy==2.1.0
+httpx==0.27.0

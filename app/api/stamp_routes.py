@@ -61,14 +61,18 @@ async def add_stamps_to_documents(
                 )
             
             # اعمال همه مهرها روی این مدرک
-            for stamp_data in stamps_data:
+            for idx, stamp_data in enumerate(stamps_data):
+                # برای اولین مهر، موقعیت‌ها را ریست کن (سند جدید)
+                reset = (idx == 0)
+                
                 doc_content = stamp_service.add_stamp_auto(
                     document_content=doc_content,
                     stamp_content=stamp_data,
                     file_extension=file_ext,
                     min_stamp_size=min_size,
                     max_stamp_size=max_size,
-                    margin=margin
+                    margin=margin,
+                    reset_positions=reset  # فقط برای اولین مهر، موقعیت‌ها پاک می‌شود
                 )
             
             processed_documents.append({
