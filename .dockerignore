@@ -1,0 +1,28 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*.egg-info
+
+# Virtual Environment
+.venv
+venv
+
+# IDE
+.vscode
+.idea
+
+# Logs & Temp
+logs/
+temp/
+*.log
+
+# Generated files
+*.pdf
+*.zip
+
+# Environment
+.env.*.local

@@ -1,0 +1,13 @@
+services:
+  word-documents:
+    build: .
+    container_name: word-documents-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./assets:/app/assets:ro
+      - ./logs:/app/logs
+      - ./temp:/app/temp
+    env_file:
+      - .env
+    restart: unless-stopped
