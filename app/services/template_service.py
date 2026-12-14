@@ -2,6 +2,10 @@ from io import BytesIO
 from docxtpl import DocxTemplate
 from jinja2 import Environment, Undefined
 from app.utils.errors import AppError
+from app.services.error_handler import error_handler
+
+# Service Type Constants
+SERVICE_TYPE_DOCUMENT = 0
 
 
 class SilentUndefined(Undefined):
@@ -37,4 +41,5 @@ def render_docx(template_bytes: bytes, data: dict) -> bytes:
         template.save(output)
         return output.getvalue()
     except Exception as exc:
+        error_handler.handle_error(exc, status_code=422, context="render_docx", service_type=SERVICE_TYPE_DOCUMENT)
         raise AppError(f"Could not populate Word template: {exc}", 422) from exc

@@ -4,6 +4,7 @@ import json
 import httpx
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
+from app.services.error_handler import error_handler
 
 
 class CRMClient:
@@ -48,6 +49,7 @@ class CRMClient:
             print(f"✓ Authenticated. Token expires at: {self.token_expires_at}")
 
         except httpx.HTTPError as e:
+            error_handler.handle_error(e, context="CRMClient._authenticate")
             raise RuntimeError(f"CRM authentication failed: {e}") from e
 
     # ─── API ─────────────────────────────────────────────────────────────────

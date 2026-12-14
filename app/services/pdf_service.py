@@ -3,6 +3,10 @@ import tempfile
 import threading
 from pathlib import Path
 from app.utils.errors import AppError
+from app.services.error_handler import error_handler
+
+# Service Type Constants
+SERVICE_TYPE_DOCUMENT = 0
 
 # Cache Word application instance (reuse across requests)
 _word_app = None
@@ -75,6 +79,7 @@ def convert_docx_to_pdf(docx_bytes: bytes) -> bytes:
         except AppError:
             raise
         except Exception as exc:
+            error_handler.handle_error(exc, status_code=500, context=f"convert_docx_to_pdf - attempt {attempt + 1}/{max_retries}", service_type=SERVICE_TYPE_DOCUMENT)
             last_error = exc
             # On error, reset Word app and retry
             if attempt < max_retries - 1:

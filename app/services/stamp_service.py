@@ -4,6 +4,10 @@ import cv2
 import numpy as np
 from PIL import Image, ImageEnhance
 from typing import Tuple, List, Optional, Dict
+from app.services.error_handler import error_handler
+
+# Service Type Constants
+SERVICE_TYPE_STAMP = 1
 
 
 class StampService:
@@ -27,12 +31,16 @@ class StampService:
         if reset_positions:
             self._used.clear()
 
-        ext = file_extension.lower().lstrip(".")
-        if ext == "pdf":
-            return self._stamp_pdf(document_content, stamp_content, min_stamp_size, max_stamp_size, margin)
-        if ext in {"jpg", "jpeg", "png", "bmp", "tiff"}:
-            return self._stamp_image(document_content, stamp_content, min_stamp_size, max_stamp_size, margin)
-        raise ValueError(f"فرمت {ext} پشتیبانی نمی‌شود")
+        try:
+            ext = file_extension.lower().lstrip(".")
+            if ext == "pdf":
+                return self._stamp_pdf(document_content, stamp_content, min_stamp_size, max_stamp_size, margin)
+            if ext in {"jpg", "jpeg", "png", "bmp", "tiff"}:
+                return self._stamp_image(document_content, stamp_content, min_stamp_size, max_stamp_size, margin)
+            raise ValueError(f"فرمت {ext} پشتیبانی نمی‌شود")
+        except Exception as e:
+            error_handler.handle_error(e, context=f"add_stamp_auto - file_extension: {file_extension}", service_type=SERVICE_TYPE_STAMP)
+            raise
 
     # ─── PDF ─────────────────────────────────────────────────────────────────
 

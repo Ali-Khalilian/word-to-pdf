@@ -4,6 +4,7 @@ API برای مدیریت و مانیتورینگ scheduler
 """
 from fastapi import APIRouter
 from app.services.scheduler import get_scheduler
+from app.services.error_handler import error_handler
 
 router = APIRouter()
 
@@ -102,6 +103,7 @@ async def test_crm_connection():
                 "documents": documents
             }
     except Exception as e:
+        error_handler.handle_error(e, status_code=500, context="test_crm_connection")
         return {
             "success": False,
             "error": str(e)

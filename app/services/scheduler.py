@@ -8,6 +8,7 @@ from typing import Optional
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
 from app.services.document_worker import DocumentWorker
+from app.services.error_handler import error_handler
 
 
 class DocumentScheduler:
@@ -52,6 +53,7 @@ class DocumentScheduler:
         try:
             await self.worker.process_pending_documents()
         except Exception as e:
+            error_handler.handle_error(e, context="scheduler._run_worker", service_type=1)  # مهر
             print(f"✗ Scheduler job failed: {e}")
 
     def get_status(self) -> dict:

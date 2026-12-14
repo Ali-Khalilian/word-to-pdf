@@ -5,6 +5,10 @@ from typing import Dict, Any
 
 from app.services.crm_client import CRMClient
 from app.services.stamp_service import StampService
+from app.services.error_handler import error_handler
+
+# Service Type Constants
+SERVICE_TYPE_STAMP = 1
 
 COMPANY_STAMP = "assets/stamp_مهر_شرکت.png"
 IRANKISH_STAMP = "assets/stamp_مهر_ایرانکیش.jpg"
@@ -50,6 +54,7 @@ class DocumentWorker:
                         processes[stamped["process_id"]].append(stamped)
                         processed += 1
                     except Exception as e:
+                        error_handler.handle_error(e, context=f"stamp_document - doc_id: {doc.get('id')}", service_type=SERVICE_TYPE_STAMP)
                         failed += 1
                         errors.append(f"{doc.get('id')}: {e}")
                         print(f"  ✗ {doc.get('id')}: {e}")
@@ -59,6 +64,7 @@ class DocumentWorker:
                     try:
                         await self._upload_process(crm, process_id, docs)
                     except Exception as e:
+                        error_handler.handle_error(e, context=f"upload_process - process_id: {process_id}", service_type=SERVICE_TYPE_STAMP)
                         print(f"  ✗ Process {process_id} failed: {e}")
 
             self.stats["total_documents_processed"] += processed
@@ -71,6 +77,7 @@ class DocumentWorker:
             return {"status": "success", "processed": processed, "failed": failed, "errors": errors or None}
 
         except Exception as e:
+            error_handler.handle_error(e, context="process_pending_documents - main cycle", service_type=SERVICE_TYPE_STAMP)
             self.stats["last_error"] = str(e)
             return {"status": "error", "message": str(e)}
 

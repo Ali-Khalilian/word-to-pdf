@@ -11,6 +11,7 @@ from app.api.stamp_routes import router as stamp_router
 from app.api.scheduler_routes import router as scheduler_router
 from app.services.scheduler import get_scheduler
 from app.utils.errors import AppError
+from app.services.error_handler import error_handler
 
 load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -58,6 +59,7 @@ app.include_router(scheduler_router, prefix="/api/scheduler", tags=["Scheduler"]
 
 @app.exception_handler(AppError)
 async def handle_app_error(request: Request, exc: AppError):
+    error_handler.handle_error(exc, status_code=exc.status_code, context="AppError handler")
     body = {"success": False, "message": exc.message}
     if exc.details is not None:
         body["details"] = exc.details
@@ -68,6 +70,7 @@ async def handle_app_error(request: Request, exc: AppError):
 
 @app.exception_handler(Exception)
 async def handle_unexpected_error(request: Request, exc: Exception):
+    error_handler.handle_error(exc, status_code=500, context="Unexpected error handler")
     body = {"success": False, "message": "Document generation failed."}
     if os.getenv("ENVIRONMENT", "development") == "development":
         body["error"] = str(exc)

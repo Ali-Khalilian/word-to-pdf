@@ -1,8 +1,12 @@
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from app.services.stamp_service import StampService
+from app.services.error_handler import error_handler
 import io
 import zipfile
+
+# Service Type Constants
+SERVICE_TYPE_STAMP = 1
 
 router = APIRouter()
 stamp_service = StampService()
@@ -122,4 +126,5 @@ async def add_stamps_to_documents(
     except HTTPException:
         raise
     except Exception as e:
+        error_handler.handle_error(e, status_code=500, context="add_stamps_to_documents", service_type=SERVICE_TYPE_STAMP)
         raise HTTPException(status_code=500, detail=f"خطا در پردازش: {str(e)}")

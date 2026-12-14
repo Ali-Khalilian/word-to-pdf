@@ -4,6 +4,10 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from app.services.pdf_service import convert_docx_to_pdf
 from app.services.template_service import render_docx
 from app.utils.errors import AppError
+from app.services.error_handler import error_handler
+
+# Service Type Constants
+SERVICE_TYPE_DOCUMENT = 0
 
 
 def _validate(forms: list[str], data: dict) -> None:
@@ -27,6 +31,7 @@ def generate_docx(template: bytes, forms: list[str], data: dict, convert_to_pdf:
     except AppError:
         raise
     except Exception as exc:
+        error_handler.handle_error(exc, status_code=500, context="generate_docx", service_type=SERVICE_TYPE_DOCUMENT)
         raise AppError(f"Could not process form: {exc}", 500) from exc
 
 
@@ -53,4 +58,5 @@ def generate_multiple_docx(templates: list[bytes], forms: list[str], data: dict,
     except AppError:
         raise
     except Exception as exc:
+        error_handler.handle_error(exc, status_code=500, context="generate_multiple_docx", service_type=SERVICE_TYPE_DOCUMENT)
         raise AppError(f"Could not generate ZIP: {exc}", 500) from exc
