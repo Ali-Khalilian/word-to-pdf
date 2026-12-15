@@ -3,7 +3,7 @@ services:
     build: .
     container_name: word-documents-service
     ports:
-      - "8000:8000"
+      - "5010:5010"
     volumes:
       - ./assets:/app/assets:ro
       - ./logs:/app/logs
