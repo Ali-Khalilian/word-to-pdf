@@ -25,4 +25,5 @@ temp/
 *.zip
 
 # Environment
+.env
 .env.*.local
