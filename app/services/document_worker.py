@@ -10,8 +10,8 @@ from app.services.error_handler import error_handler
 # Service Type Constants
 SERVICE_TYPE_STAMP = 1
 
-COMPANY_STAMP = "assets/stamp_مهر_شرکت.png"
-IRANKISH_STAMP = "assets/stamp_مهر_ایرانکیش.jpg"
+COMPANY_STAMP = "assets/hamoon.png"
+IRANKISH_STAMP = "assets/irankish.jpg"
 
 
 class DocumentWorker:
